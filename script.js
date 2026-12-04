@@ -17,6 +17,14 @@ import {
   orderBy,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {
+  getStorage,
+  ref,
+  uploadBytes,
+  getDownloadURL,
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+
+const storage = getStorage();
 
 const loginView = document.getElementById("login-view");
 const dashboardView = document.getElementById("dashboard-view");
@@ -179,10 +187,13 @@ document.getElementById("stats-form")?.addEventListener("submit", async (e) => {
   }
 });
 
-// --- Certificates Section ---
+// --- Certificates Section (with Upload Document Button) ---
 const certificateForm = document.getElementById("certificate-form");
 const certificateId = document.getElementById("certificate-id");
 const certificateUrlInput = document.getElementById("certificate-url");
+const certificateFileInput = document.getElementById("certificate-file");
+const uploadCertificateBtn = document.getElementById("upload-certificate-btn");
+const certificateFileName = document.getElementById("certificate-file-name");
 const viewCertificateLink = document.getElementById("view-certificate-link");
 const certificateFormTitle = document.getElementById("certificate-form-title");
 const certificateFormMessage = document.getElementById("certificate-form-message");
@@ -202,6 +213,10 @@ function getSafeHttpsUrl(rawUrl) {
 function resetCertificateForm() {
   certificateForm?.reset();
   if (certificateId) certificateId.value = "";
+  if (certificateFileInput) certificateFileInput.value = "";
+  if (certificateFileName) {
+    certificateFileName.textContent = "No file selected (PDF, JPG, PNG)";
+  }
   if (certificateFormTitle) certificateFormTitle.textContent = "Add Certificate";
   cancelCertificateEdit?.classList.add("hidden");
   certificateFormMessage?.classList.add("hidden");
@@ -219,6 +234,56 @@ function showCertificateMessage(message, isError = false) {
   }`;
   certificateFormMessage.classList.remove("hidden");
 }
+
+// Upload Document Button Click -> Opens File Picker
+uploadCertificateBtn?.addEventListener("click", () => {
+  certificateFileInput?.click();
+});
+
+// Automatically upload selected file to Firebase Storage
+certificateFileInput?.addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  if (file.size > 10 * 1024 * 1024) {
+    showCertificateMessage("File size must be under 10 MB.", true);
+    certificateFileInput.value = "";
+    return;
+  }
+
+  if (certificateFileName) {
+    certificateFileName.textContent = `Uploading: ${file.name}...`;
+  }
+  if (uploadCertificateBtn) {
+    uploadCertificateBtn.disabled = true;
+    uploadCertificateBtn.textContent = "Uploading...";
+  }
+  certificateFormMessage?.classList.add("hidden");
+
+  try {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const storageRef = ref(storage, `certificates/${Date.now()}_${safeName}`);
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadUrl = await getDownloadURL(snapshot.ref);
+
+    if (certificateUrlInput) certificateUrlInput.value = downloadUrl;
+    if (certificateFileName) certificateFileName.textContent = `Uploaded: ${file.name}`;
+    if (viewCertificateLink) {
+      viewCertificateLink.href = downloadUrl;
+      viewCertificateLink.classList.remove("hidden");
+    }
+    showCertificateMessage("Document uploaded! Click Save to store the certificate.");
+  } catch (error) {
+    console.error("Failed to upload certificate file:", error);
+    if (certificateFileName) certificateFileName.textContent = "Upload failed";
+    showCertificateMessage("Could not upload document. Check Firebase Storage rules.", true);
+  } finally {
+    if (uploadCertificateBtn) {
+      uploadCertificateBtn.disabled = false;
+      uploadCertificateBtn.textContent = "Upload Document";
+    }
+  }
+});
 
 function renderCertificates() {
   if (!adminCertificatesList) return;
@@ -259,7 +324,7 @@ function renderCertificates() {
       link.rel = "noopener noreferrer";
       link.className =
         "inline-flex items-center gap-1 mt-3 text-xs font-semibold text-[#277161] hover:underline";
-      link.textContent = "View Certificate PDF →";
+      link.textContent = "View Certificate Document →";
       content.append(link);
     }
 
@@ -292,6 +357,11 @@ function editCertificate(id) {
   document.getElementById("certificate-name").value = certificate.title;
   document.getElementById("certificate-description").value = certificate.description;
   if (certificateUrlInput) certificateUrlInput.value = certificate.fileUrl || "";
+  if (certificateFileName) {
+    certificateFileName.textContent = certificate.fileUrl
+      ? "Existing document attached (upload new to replace)"
+      : "No file selected (PDF, JPG, PNG)";
+  }
 
   const safeHref = getSafeHttpsUrl(certificate.fileUrl);
   if (viewCertificateLink) {
