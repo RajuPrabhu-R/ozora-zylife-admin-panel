@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Best Food by Maya</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Three.js & GSAP ScrollTrigger CDNs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+</head>
+<body class="relative min-h-screen w-full overflow-x-hidden bg-black text-white antialiased">
+
+  <!-- 1. FIXED FULL-VIEWPORT BACKGROUND VIDEO -->
+  <video
+    id="bg-video"
+    autoplay
+    loop
+    muted
+    playsinline
+    poster="./bg.jpg"
+    class="fixed inset-0 -z-20 h-full w-full object-cover"
+  >
+    <source src="./bg.mp4" type="video/mp4" />
+  </video>
+
+  <!-- Dark Gradient Overlay -->
+  <div class="fixed inset-0 -z-10 bg-gradient-to-b from-black/60 via-black/45 to-black/75"></div>
+
+  <!-- 2. THREE.JS 3D FALLING RECIPES CANVAS -->
+  <div
+    id="three-canvas-container"
+    aria-hidden="true"
+    class="pointer-events-none fixed inset-0 z-20 hidden md:block"
+  ></div>
+
+  <!-- 3. STICKY GLASSMORPHIC HEADER -->
+  <header class="sticky top-6 z-50 px-6 sm:px-12 lg:px-20">
+    <div class="mx-auto grid max-w-7xl grid-cols-2 items-center rounded-full border border-white/15 bg-black/30 px-6 py-3 backdrop-blur-md md:grid-cols-3">
+      
+      <!-- Desktop Nav Links -->
+      <nav class="hidden items-center gap-6 font-mono text-base font-medium md:flex">
+        <a href="#recipe" class="text-white drop-shadow transition-all duration-300 hover:-translate-y-0.5 hover:text-amber-400">Recipe</a>
+        <a href="#meet-maya" class="text-white drop-shadow transition-all duration-300 hover:-translate-y-0.5 hover:text-amber-400">Meet Maya</a>
+        <a href="#our-company" class="text-white drop-shadow transition-all duration-300 hover:-translate-y-0.5 hover:text-amber-400">Our Company</a>
+        <a href="#shop" class="text-white drop-shadow transition-all duration-300 hover:-translate-y-0.5 hover:text-amber-400">Shop</a>
+      </nav>
+
+      <!-- Centered Logo -->
+      <div class="flex justify-start md:justify-center">
+        <a href="#" aria-label="Home">
+          <img
+            src="./image.png"
+            alt="Brand Logo"
+            class="h-12 w-auto object-contain transition-transform duration-300 hover:scale-105"
+          />
+        </a>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-end gap-3">
+        <button
+          id="header-search-btn"
+          type="button"
+          aria-label="Focus search"
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-amber-400 md:h-11 md:w-11"
+        >
+          <i data-lucide="search" class="h-4 w-4"></i>
+        </button>
+
+        <button
+          type="button"
+          aria-label="Favorites"
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-amber-400 md:h-11 md:w-11"
+        >
+          <i data-lucide="heart" class="h-4 w-4"></i>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-label="Toggle menu"
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-amber-400 md:hidden"
+        >
+          <i id="menu-icon-open" data-lucide="menu" class="h-4 w-4"></i>
+          <i id="menu-icon-close" data-lucide="x" class="hidden h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <nav
+      id="mobile-menu"
+      class="mx-auto mt-3 hidden max-w-7xl flex-col gap-3 rounded-2xl border border-white/15 bg-black/85 p-6 font-mono text-white backdrop-blur-lg md:hidden"
+    >
+      <a href="#recipe" class="mobile-link rounded-lg px-3 py-2 text-lg transition-colors hover:bg-white/10 hover:text-amber-400">Recipe</a>
+      <a href="#meet-maya" class="mobile-link rounded-lg px-3 py-2 text-lg transition-colors hover:bg-white/10 hover:text-amber-400">Meet Maya</a>
+      <a href="#our-company" class="mobile-link rounded-lg px-3 py-2 text-lg transition-colors hover:bg-white/10 hover:text-amber-400">Our Company</a>
+      <a href="#shop" class="mobile-link rounded-lg px-3 py-2 text-lg transition-colors hover:bg-white/10 hover:text-amber-400">Shop</a>
+    </nav>
+  </header>
+
+  <!-- 4. HERO SECTION -->
+  <section class="relative z-30 flex min-h-[75vh] flex-col items-center justify-center px-6 pt-12 text-center">
+    <h1 class="mb-4 text-5xl font-bold italic tracking-tight text-amber-400 drop-shadow-lg sm:text-6xl md:text-7xl">
+      Best Food
+    </h1>
+
+    <img
+      src="./image.png"
+      alt="Brand Emblem"
+      class="mb-8 h-20 w-auto object-contain drop-shadow-md"
+    />
+
+    <!-- Search Pill -->
+    <form
+      onsubmit="event.preventDefault()"
+      class="flex w-full max-w-xl items-center rounded-full bg-white p-1.5 shadow-2xl ring-2 ring-transparent transition-all focus-within:ring-amber-400"
+    >
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Search pizza, recipes, dishes..."
+        class="w-full bg-transparent px-5 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none sm:text-lg"
+      />
+
+      <button
+        id="clear-search-btn"
+        type="button"
+        aria-label="Clear search"
+        class="mr-1.5 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+      >
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+
+      <button
+        type="submit"
+        aria-label="Search"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white transition-colors hover:bg-amber-600"
+      >
+        <i data-lucide="search" class="h-5 w-5"></i>
+      </button>
+    </form>
+  </section>
+
+  <!-- 5. FEATURE CARDS SECTION (LIVE FILTERED BY SEARCH) -->
+  <section class="relative z-30 mx-auto max-w-7xl px-6 py-16 sm:px-12 lg:px-20">
+    <div id="feature-cards-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- Populated by JavaScript -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="no-results-box" class="hidden rounded-2xl border border-white/15 bg-black/50 p-10 text-center text-white backdrop-blur-md">
+      <p class="text-xl font-semibold">No matching items found</p>
+      <p class="mt-2 text-sm text-white/70">Try searching for "pizza", "recipes", or "spices".</p>
+    </div>
+  </section>
+
+  <!-- 6. RESTAURANT SECTIONS -->
+  <div class="relative z-30 space-y-24 pb-16">
+    
+    <!-- Signature Menu & Shop -->
+    <section id="recipe" class="mx-auto max-w-7xl px-6 sm:px-12 lg:px-20">
+      <div class="rounded-3xl border border-white/15 bg-black/60 p-8 shadow-2xl backdrop-blur-md sm:p-12">
+        <div class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <span class="inline-flex items-center gap-2 rounded-full bg-amber-500/20 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-amber-400">
+              <i data-lucide="utensils" class="h-3.5 w-3.5"></i> Kitchen & Pantry
+            </span>
+            <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Signature Menu & Curated Shop
+            </h2>
+          </div>
+
+          <!-- Category Filter Buttons -->
+          <div id="shop" class="flex flex-wrap gap-2">
+            <button type="button" data-cat="All" class="cat-btn rounded-full bg-amber-500 px-5 py-2 font-mono text-sm font-medium text-black shadow-lg transition-all">All</button>
+            <button type="button" data-cat="Pizza" class="cat-btn rounded-full bg-white/10 px-5 py-2 font-mono text-sm font-medium text-white transition-all hover:bg-white/20">Pizza</button>
+            <button type="button" data-cat="Mains" class="cat-btn rounded-full bg-white/10 px-5 py-2 font-mono text-sm font-medium text-white transition-all hover:bg-white/20">Mains</button>
+            <button type="button" data-cat="Shop" class="cat-btn rounded-full bg-white/10 px-5 py-2 font-mono text-sm font-medium text-white transition-all hover:bg-white/20">Shop</button>
+          </div>
+        </div>
+
+        <!-- Menu Grid -->
+        <div id="menu-grid" class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Meet Maya & Our Company -->
+    <section id="meet-maya" class="mx-auto max-w-7xl px-6 sm:px-12 lg:px-20">
+      <div id="our-company" class="grid grid-cols-1 items-center gap-10 rounded-3xl border border-white/15 bg-black/60 p-8 shadow-2xl backdrop-blur-md lg:grid-cols-2 lg:p-12">
+        <div class="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-amber-500/20 via-black/40 to-neutral-900 p-8 text-center">
+          <img src="./image.png" alt="Chef Maya Emblem" class="h-32 w-32 object-contain drop-shadow-2xl" />
+          <p class="mt-4 font-mono text-sm uppercase tracking-widest text-amber-400">
+            Est. 2020 • Wood-Fired & Handcrafted
+          </p>
+        </div>
+
+        <div class="space-y-6">
+          <span class="inline-flex items-center gap-2 rounded-full bg-amber-500/20 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-amber-400">
+            <i data-lucide="award" class="h-3.5 w-3.5"></i> Meet Maya & Our Story
+          </span>
+          <h2 class="text-3xl font-bold leading-tight sm:text-4xl">
+            Crafted with Fire, Fresh Herbs, and Family Tradition.
+          </h2>
+          <p class="leading-relaxed text-white/75">
+            Founded by Chef Maya, our kitchen started with a single stone oven and a simple promise: no shortcuts, no artificial flavors—just honest ingredients sourced from local farms every morning.
+          </p>
+          <div class="grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+            <div>
+              <p class="text-2xl font-bold text-amber-400 sm:text-3xl">100%</p>
+              <p class="mt-1 font-mono text-xs text-white/60">Fresh Dough</p>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-amber-400 sm:text-3xl">48hr</p>
+              <p class="mt-1 font-mono text-xs text-white/60">Cold Ferment</p>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-amber-400 sm:text-3xl">4.9★</p>
+              <p class="mt-1 font-mono text-xs text-white/60">Guest Rating</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guest Reviews -->
+    <section class="mx-auto max-w-7xl px-6 sm:px-12 lg:px-20">
+      <div class="text-center">
+        <span class="inline-flex items-center gap-2 rounded-full bg-black/50 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-amber-400 backdrop-blur-md">
+          <i data-lucide="flame" class="h-3.5 w-3.5"></i> Guest Love
+        </span>
+        <h2 class="mt-3 text-3xl font-bold sm:text-4xl">What Our Diners Say</h2>
+      </div>
+
+      <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div class="flex flex-col justify-between rounded-2xl border border-white/15 bg-black/55 p-6 backdrop-blur-md">
+          <div>
+            <div class="flex gap-1 text-amber-400">★★★★★</div>
+            <p class="mt-4 text-sm italic leading-relaxed text-white/85">
+              &ldquo;The wood-fired crust has the best char in town. You can taste the freshness in every single bite.&rdquo;
+            </p>
+          </div>
+          <div class="mt-6 border-t border-white/10 pt-4">
+            <p class="font-bold">Arjun K.</p>
+            <p class="font-mono text-xs text-amber-400">Food Critic</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border border-white/15 bg-black/55 p-6 backdrop-blur-md">
+          <div>
+            <div class="flex gap-1 text-amber-400">★★★★★</div>
+            <p class="mt-4 text-sm italic leading-relaxed text-white/85">
+              &ldquo;Chef Maya's recipes bring bold comfort flavors together without feeling heavy. Absolute favorite spot!&rdquo;
+            </p>
+          </div>
+          <div class="mt-6 border-t border-white/10 pt-4">
+            <p class="font-bold">Priya S.</p>
+            <p class="font-mono text-xs text-amber-400">Regular Guest</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border border-white/15 bg-black/55 p-6 backdrop-blur-md">
+          <div>
+            <div class="flex gap-1 text-amber-400">★★★★★</div>
+            <p class="mt-4 text-sm italic leading-relaxed text-white/85">
+              &ldquo;Ordered the truffle pizza and took home a jar of the chili oil—both were 10/10.&rdquo;
+            </p>
+          </div>
+          <div class="mt-6 border-t border-white/10 pt-4">
+            <p class="font-bold">Daniel R.</p>
+            <p class="font-mono text-xs text-amber-400">Verified Diner</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mx-auto max-w-7xl px-6 sm:px-12 lg:px-20">
+      <div class="rounded-3xl border border-white/15 bg-black/75 p-8 backdrop-blur-lg sm:p-12">
+        <div class="grid grid-cols-1 gap-10 md:grid-cols-3">
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <img src="./image.png" alt="Logo" class="h-10 w-auto" />
+              <span class="text-2xl font-bold italic text-amber-400">Best Food</span>
+            </div>
+            <p class="text-sm leading-relaxed text-white/65">
+              Wood-fired pizzas, handcrafted pastas, and Chef Maya's signature pantry staples.
+            </p>
+          </div>
+
+          <div class="space-y-3 text-sm text-white/80">
+            <h3 class="font-mono text-base font-bold uppercase tracking-wider text-amber-400">Visit Us</h3>
+            <p class="flex items-center gap-2.5"><i data-lucide="map-pin" class="h-4 w-4 shrink-0 text-amber-400"></i> 124 Culinary Avenue, Downtown District</p>
+            <p class="flex items-center gap-2.5"><i data-lucide="clock" class="h-4 w-4 shrink-0 text-amber-400"></i> Tue – Sun: 11:30 AM – 11:00 PM</p>
+            <p class="flex items-center gap-2.5"><i data-lucide="phone" class="h-4 w-4 shrink-0 text-amber-400"></i> +1 (555) 234-5678</p>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="font-mono text-base font-bold uppercase tracking-wider text-amber-400">Reserve a Table</h3>
+            <p class="text-sm text-white/70">Planning a dinner night? Book your table ahead for priority seating.</p>
+            <button type="button" onclick="alert('Table booking modal triggered!')" class="w-full rounded-full bg-amber-500 px-6 py-3 font-mono text-sm font-bold text-black transition-all hover:bg-amber-400 sm:w-auto">
+              Book a Table
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-10 border-t border-white/10 pt-6 text-center font-mono text-xs text-white/50">
+          © 2026 Best Food by Maya. All rights reserved.
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 7. VANILLA JAVASCRIPT (UI, SEARCH, TABS, THREE.JS + GSAP) -->
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // Ensure Background Video Autoplays
+    const bgVideo = document.getElementById("bg-video");
+    if (bgVideo) {
+      bgVideo.muted = true;
+      bgVideo.play().catch(() => {});
+    }
+
+    // Mobile Menu Toggle
+    const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+    const mobileMenu = document.getElementById("mobile-menu");
+    const iconOpen = document.getElementById("menu-icon-open");
+    const iconClose = document.getElementById("menu-icon-close");
+
+    mobileMenuBtn.addEventListener("click", () => {
+      const isHidden = mobileMenu.classList.contains("hidden");
+      mobileMenu.classList.toggle("hidden", !isHidden);
+      mobileMenu.classList.toggle("flex", isHidden);
+      iconOpen.classList.toggle("hidden", isHidden);
+      iconClose.classList.toggle("hidden", !isHidden);
+    });
+
+    document.querySelectorAll(".mobile-link").forEach((link) => {
+      link.addEventListener("click", () => {
+        mobileMenu.classList.add("hidden");
+        mobileMenu.classList.remove("flex");
+        iconOpen.classList.remove("hidden");
+        iconClose.classList.add("hidden");
+      });
+    });
+
+    // Feature Cards & Live Search Filtering
+    const featureCards = [
+      { title: "Fresh Ingredients", desc: "Locally sourced produce and authentic spices prepared fresh every morning for maximum flavor.", img: "./image.png" },
+      { title: "Chef Recipes", desc: "Step-by-step culinary guides crafted by Maya so you can recreate restaurant classics at home.", img: "./image.png" },
+      { title: "Fast Delivery", desc: "Hot, carefully packed pizza and meals delivered straight from our kitchen to your doorstep in minutes.", img: "./image.png" },
+      { title: "Curated Shop", desc: "Explore artisanal sauces, cookware, and pantry staples handpicked for everyday cooking.", img: "./image.png" },
+    ];
+
+    const cardsGrid = document.getElementById("feature-cards-grid");
+    const noResultsBox = document.getElementById("no-results-box");
+    const searchInput = document.getElementById("search-input");
+    const clearSearchBtn = document.getElementById("clear-search-btn");
+    const headerSearchBtn = document.getElementById("header-search-btn");
+
+    function renderFeatureCards(query = "") {
+      const q = query.trim().toLowerCase();
+      const filtered = featureCards.filter(
+        (c) => c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        cardsGrid.classList.add("hidden");
+        noResultsBox.classList.remove("hidden");
+        return;
+      }
+
+      cardsGrid.classList.remove("hidden");
+      noResultsBox.classList.add("hidden");
+      cardsGrid.innerHTML = filtered
+        .map(
+          (card) => `
+          <div class="flex flex-col items-start gap-4 rounded-2xl bg-white/95 p-6 text-black shadow-xl backdrop-blur-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl">
+            <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-amber-500/10 p-2.5">
+              <img src="${card.img}" alt="${card.title}" class="h-full w-full object-contain" />
+            </div>
+            <h3 class="text-xl font-bold tracking-tight text-neutral-900">${card.title}</h3>
+            <p class="text-sm leading-relaxed text-neutral-600">${card.desc}</p>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    renderFeatureCards();
+
+    searchInput.addEventListener("input", (e) => {
+      const val = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", val.length === 0);
+      clearSearchBtn.classList.toggle("flex", val.length > 0);
+      renderFeatureCards(val);
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      clearSearchBtn.classList.remove("flex");
+      renderFeatureCards("");
+      searchInput.focus();
+    });
+
+    headerSearchBtn.addEventListener("click", () => {
+      searchInput.focus();
+      searchInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    // Menu Category Filtering
+    const menuItems = [
+      { name: "Truffle Wood-Fired Pizza", category: "Pizza", price: "$18", tag: "Chef's Pick", desc: "Hand-stretched sourdough crust, roasted wild mushrooms, mozzarella, and black truffle oil." },
+      { name: "Smoky Chipotle Margherita", category: "Pizza", price: "$15", tag: "Spicy", desc: "San Marzano tomato sauce, fresh basil, buffalo mozzarella, and house-smoked chili flakes." },
+      { name: "Saffron Herb Pasta", category: "Mains", price: "$21", tag: "Signature", desc: "Silky handmade tagliatelle tossed in roasted garlic cream, saffron threads, and parmesan." },
+      { name: "Charred Garlic Herb Chicken", category: "Mains", price: "$24", tag: "Popular", desc: "Flame-grilled free-range chicken breast served with rosemary baby potatoes and lemon jus." },
+      { name: "Maya's Signature Chili Oil", category: "Shop", price: "$12", tag: "Take Home", desc: "Small-batch crispy garlic and toasted sesame chili oil crafted in our kitchen." },
+      { name: "Artisan Spice Rub Trio", category: "Shop", price: "$22", tag: "Gift Set", desc: "Three signature blends for pizza, grilling, and roasted vegetables." },
+    ];
+
+    const menuGrid = document.getElementById("menu-grid");
+    const catBtns = document.querySelectorAll(".cat-btn");
+
+    function renderMenu(category = "All") {
+      const items = category === "All" ? menuItems : menuItems.filter((m) => m.category === category);
+      menuGrid.innerHTML = items
+        .map(
+          (item) => `
+          <div class="group flex flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/50 hover:bg-white/10">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-full bg-amber-400/15 px-3 py-1 font-mono text-xs text-amber-300">${item.tag}</span>
+                <span class="font-mono text-xl font-bold text-amber-400">${item.price}</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white group-hover:text-amber-300">${item.name}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-white/70">${item.desc}</p>
+            </div>
+            <div class="mt-6 flex items-center justify-between border-t border-white/10 pt-4 font-mono text-xs text-white/60">
+              <span>${item.category}</span>
+              <button type="button" class="font-semibold text-amber-400 transition-colors hover:text-amber-300">Order Now →</button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    renderMenu();
+
+    catBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        catBtns.forEach((b) => {
+          b.classList.remove("bg-amber-500", "text-black", "shadow-lg");
+          b.classList.add("bg-white/10", "text-white");
+        });
+        btn.classList.add("bg-amber-500", "text-black", "shadow-lg");
+        btn.classList.remove("bg-white/10", "text-white");
+        renderMenu(btn.dataset.cat);
+      });
+    });
+
+    // THREE.JS + GSAP FALLING 3D RECIPE CARDS
+    (function initThreeFallingRecipes() {
+      const container = document.getElementById("three-canvas-container");
+      if (!container || typeof THREE === "undefined" || typeof gsap === "undefined") return;
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      function createRecipeTexture({ title, time, level, ingredients, steps }) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 720;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#fffdf9";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(0, 0, canvas.width, 22);
+
+        ctx.strokeStyle = "#e7e5e4";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(14, 28, canvas.width - 28, canvas.height - 42);
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(40, 55, 195, 34);
+        ctx.fillStyle = "#b45309";
+        ctx.font = "bold 17px monospace";
+        ctx.fillText("CHEF MAYA'S RECIPE", 50, 78);
+
+        ctx.fillStyle = "#1c1917";
+        ctx.font = "bold 34px sans-serif";
+        ctx.fillText(title, 40, 135);
+
+        ctx.fillStyle = "#78716c";
+        ctx.font = "19px monospace";
+        ctx.fillText(`⏱ ${time}   •   🔥 ${level}`, 40, 172);
+
+        ctx.beginPath();
+        ctx.moveTo(40, 198);
+        ctx.lineTo(472, 198);
+        ctx.strokeStyle = "#d6d3d1";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#d97706";
+        ctx.font = "bold 20px monospace";
+        ctx.fillText("INGREDIENTS", 40, 238);
+
+        ctx.fillStyle = "#292524";
+        ctx.font = "20px sans-serif";
+        ingredients.forEach((item, i) => ctx.fillText(`• ${item}`, 45, 274 + i * 36));
+
+        const methodY = 274 + ingredients.length * 36 + 30;
+        ctx.fillStyle = "#d97706";
+        ctx.font = "bold 20px monospace";
+        ctx.fillText("QUICK METHOD", 40, methodY);
+
+        ctx.fillStyle = "#44403c";
+        ctx.font = "19px sans-serif";
+        steps.forEach((step, i) => ctx.fillText(`${i + 1}. ${step}`, 45, methodY + 36 + i * 38));
+
+        ctx.fillStyle = "#a8a29e";
+        ctx.font = "16px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("BEST FOOD KITCHEN • SAVE & COOK", 256, 680);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 7.5;
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 1.45));
+      const dirLight = new THREE.DirectionalLight(0xffedd5, 1.1);
+      dirLight.position.set(4, 6, 5);
+      scene.add(dirLight);
+
+      function buildCardMesh(data, startPos, startRot) {
+        const geo = new THREE.PlaneGeometry(1.65, 2.35, 12, 16);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          pos.setZ(i, Math.sin(pos.getY(i) * 1.3) * 0.1);
+        }
+        geo.computeVertexNormals();
+
+        const mat = new THREE.MeshStandardMaterial({
+          map: createRecipeTexture(data),
+          side: THREE.DoubleSide,
+          roughness: 0.75,
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(...startPos);
+        mesh.rotation.set(...startRot);
+        scene.add(mesh);
+        return mesh;
+      }
+
+      const card1 = buildCardMesh(
+        {
+          title: "Truffle Wood Pizza",
+          time: "25 Mins",
+          level: "Medium",
+          ingredients: ["48hr cold-ferment dough", "Wild roasted mushrooms", "Fresh buffalo mozzarella", "Black truffle & basil oil"],
+          steps: ["Stretch dough gently by hand", "Top with cheese & mushrooms", "Bake at 450°C until blistered"],
+        },
+        [2.6, 2.5, 0],
+        [0.2, -0.35, 0.18]
+      );
+
+      const card2 = buildCardMesh(
+        {
+          title: "Saffron Herb Pasta",
+          time: "18 Mins",
+          level: "Easy",
+          ingredients: ["Handmade tagliatelle", "Kashmiri saffron threads", "Roasted garlic & cream", "Aged parmesan & thyme"],
+          steps: ["Infuse saffron in warm broth", "Toss al dente pasta in sauce", "Finish with fresh herbs"],
+        },
+        [-2.7, 3.6, -0.6],
+        [-0.15, 0.4, -0.22]
+      );
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: document.body,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1.2,
+        },
+      });
+
+      tl.to(card1.position, { y: -2.6, x: 1.8, ease: "none" }, 0)
+        .to(card1.rotation, { x: Math.PI * 1.2, y: 0.5, z: -0.35, ease: "none" }, 0)
+        .to(card2.position, { y: -2.2, x: -1.9, ease: "none" }, 0)
+        .to(card2.rotation, { x: -Math.PI, y: -0.45, z: 0.3, ease: "none" }, 0);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
+  </script>
+</body>
+</html>
