@@ -133,6 +133,10 @@
           class="tab-btn px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-white border border-zinc-200 text-zinc-700 cursor-pointer">
           Certificates
         </button>
+        <button data-tab="marquee"
+          class="tab-btn px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-white border border-zinc-200 text-zinc-700 cursor-pointer">
+          Marquee Banner
+        </button>
       </div>
 
       <!-- TAB 1: PRODUCTS MANAGER -->
@@ -234,18 +238,28 @@
           </div>
           <div>
             <label for="certificate-url" class="block text-xs font-semibold text-zinc-700 mb-1">
-              Certificate PDF Link (HTTPS)
+              Certificate Document (PDF, JPG, PNG)
             </label>
-            <input id="certificate-url" type="url" placeholder="https://drive.google.com/file/d/..."
+            <input type="file" id="certificate-file" accept=".pdf,image/jpeg,image/png" class="hidden" />
+            <div class="flex flex-wrap items-center gap-3 mb-2.5">
+              <button type="button" id="upload-certificate-btn"
+                class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer">
+                Upload Document
+              </button>
+              <span id="certificate-file-name" class="text-xs text-zinc-500">
+                No file selected (PDF, JPG, PNG)
+              </span>
+            </div>
+            <input id="certificate-url" type="url" placeholder="https://... (auto-filled after upload or paste link)"
               class="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F6] border border-zinc-300 text-sm" />
           </div>
-          <div class="flex justify-between items-center gap-3">
+          <div class="flex flex-wrap justify-between items-center gap-3">
             <button type="submit"
               class="px-6 py-3 rounded-full bg-[#277161] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer">
               Save Certificate
             </button>
             <a id="view-certificate-link" href="#" target="_blank" rel="noopener noreferrer"
-              class=" px-4 py-2.5 rounded-full border border-[#277161] text-black text-xs font-semibold hover:bg-[#277161]/10">
+              class="hidden px-4 py-2.5 rounded-full border border-[#277161] text-black text-xs font-semibold hover:bg-[#277161]/10">
               View Current PDF &rarr;
             </a>
             <button id="cancel-certificate-edit" type="button"
@@ -254,6 +268,34 @@
             </button>
           </div>
           <p id="certificate-form-message" class="hidden text-xs font-semibold"></p>
+        </form>
+      </section>
+
+      <!-- TAB 5: MARQUEE BANNER -->
+      <section id="tab-marquee" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-zinc-950">Homepage Marquee Banner</h2>
+            <p class="text-xs text-zinc-500">Edit scrolling offer text and highlighted labels shown on the live site.</p>
+          </div>
+          <button type="button" id="add-marquee-row-btn"
+            class="px-5 py-3 rounded-full bg-[#f38021] hover:bg-orange-600 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer self-start">
+            + Add Marquee Item
+          </button>
+        </div>
+
+        <form id="marquee-form" class="bg-white border border-zinc-200 rounded-2xl p-6 space-y-4">
+          <div id="marquee-items-editor" class="space-y-3"></div>
+
+          <div class="flex items-center gap-4 pt-2">
+            <button type="submit"
+              class="px-6 py-3 rounded-full bg-[#277161] hover:bg-[#1e594c] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer">
+              Save Marquee
+            </button>
+            <span id="marquee-saved" class="hidden text-xs font-semibold text-[#277161]">
+              Marquee updated on live site!
+            </span>
+          </div>
         </form>
       </section>
     </main>

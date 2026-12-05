@@ -17,14 +17,9 @@ import {
   orderBy,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL,
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
-const storage = getStorage();
+const CLOUDINARY_CLOUD_NAME = "iky4tmx6";
+const CLOUDINARY_UPLOAD_PRESET = "ozora-certificates"; // exact preset name you created
 
 const loginView = document.getElementById("login-view");
 const dashboardView = document.getElementById("dashboard-view");
@@ -96,7 +91,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
       "tab-btn px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#277161] text-white cursor-pointer";
 
     const target = btn.dataset.tab;
-    ["products", "enquiries", "stats", "certificates"].forEach((t) => {
+    ["products", "enquiries", "stats", "certificates", "marquee"].forEach((t) => {
       document.getElementById(`tab-${t}`)?.classList.toggle("hidden", t !== target);
     });
   });
@@ -187,7 +182,7 @@ document.getElementById("stats-form")?.addEventListener("submit", async (e) => {
   }
 });
 
-// --- Certificates Section (with Upload Document Button) ---
+// --- Certificates Section (Cloudinary Upload + Firestore Storage) ---
 const certificateForm = document.getElementById("certificate-form");
 const certificateId = document.getElementById("certificate-id");
 const certificateUrlInput = document.getElementById("certificate-url");
@@ -235,12 +230,10 @@ function showCertificateMessage(message, isError = false) {
   certificateFormMessage.classList.remove("hidden");
 }
 
-// Upload Document Button Click -> Opens File Picker
 uploadCertificateBtn?.addEventListener("click", () => {
   certificateFileInput?.click();
 });
 
-// Automatically upload selected file to Firebase Storage
 certificateFileInput?.addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -261,22 +254,38 @@ certificateFileInput?.addEventListener("change", async (event) => {
   certificateFormMessage?.classList.add("hidden");
 
   try {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const storageRef = ref(storage, `certificates/${Date.now()}_${safeName}`);
-    const snapshot = await uploadBytes(storageRef, file);
-    const downloadUrl = await getDownloadURL(snapshot.ref);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+
+    const result = await response.json();
+    if (!response.ok || !result.secure_url) {
+      throw new Error(result.error?.message || "Cloudinary upload failed");
+    }
+
+    const downloadUrl = result.secure_url;
     if (certificateUrlInput) certificateUrlInput.value = downloadUrl;
     if (certificateFileName) certificateFileName.textContent = `Uploaded: ${file.name}`;
     if (viewCertificateLink) {
       viewCertificateLink.href = downloadUrl;
       viewCertificateLink.classList.remove("hidden");
     }
-    showCertificateMessage("Document uploaded! Click Save to store the certificate.");
+    showCertificateMessage("Document uploaded! Click Save Certificate to store in Firebase.");
   } catch (error) {
     console.error("Failed to upload certificate file:", error);
     if (certificateFileName) certificateFileName.textContent = "Upload failed";
-    showCertificateMessage("Could not upload document. Check Firebase Storage rules.", true);
+    showCertificateMessage(
+      "Could not upload document. Verify your Cloudinary Cloud Name and Unsigned Upload Preset.",
+      true
+    );
   } finally {
     if (uploadCertificateBtn) {
       uploadCertificateBtn.disabled = false;
@@ -432,6 +441,75 @@ certificateForm?.addEventListener("submit", async (event) => {
 });
 
 cancelCertificateEdit?.addEventListener("click", resetCertificateForm);
+
+// --- Marquee Banner Editor ---
+const marqueeEditorList = document.getElementById("marquee-items-editor");
+
+function addMarqueeRow(text = "", label = "") {
+  if (!marqueeEditorList) return;
+
+  const row = document.createElement("div");
+  row.className =
+    "marquee-editor-row flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-[#FAF9F6] p-3.5 rounded-xl border border-zinc-200";
+
+  const textInput = document.createElement("input");
+  textInput.type = "text";
+  textInput.placeholder = "Offer Text (e.g. WHO-GMP Certified Formulations)";
+  textInput.value = text;
+  textInput.required = true;
+  textInput.className =
+    "marquee-input-text flex-1 px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm focus:outline-none focus:border-[#277161]";
+
+  const labelInput = document.createElement("input");
+  labelInput.type = "text";
+  labelInput.placeholder = "Highlight Label (e.g. BULK ORDERS OPEN)";
+  labelInput.value = label;
+  labelInput.className =
+    "marquee-input-label sm:w-64 px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm focus:outline-none focus:border-[#277161]";
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.textContent = "Delete";
+  removeBtn.className =
+    "px-3.5 py-2.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 cursor-pointer";
+  removeBtn.addEventListener("click", () => row.remove());
+
+  row.append(textInput, labelInput, removeBtn);
+  marqueeEditorList.append(row);
+}
+
+document.getElementById("add-marquee-row-btn")?.addEventListener("click", () => {
+  addMarqueeRow();
+});
+
+document.getElementById("marquee-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+
+  const items = Array.from(document.querySelectorAll(".marquee-editor-row"))
+    .map((row) => ({
+      text: row.querySelector(".marquee-input-text")?.value.trim() || "",
+      label: row.querySelector(".marquee-input-label")?.value.trim() || "",
+    }))
+    .filter((item) => item.text || item.label);
+
+  try {
+    await setDoc(
+      doc(db, "settings", "marquee"),
+      { items, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    const msg = document.getElementById("marquee-saved");
+    msg?.classList.remove("hidden");
+    setTimeout(() => msg?.classList.add("hidden"), 3000);
+  } catch (error) {
+    console.error("Failed to save marquee items:", error);
+    alert("Could not save marquee items.");
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+});
 
 // --- Dashboard Firestore Listeners (XSS-Safe Rendering) ---
 function initDashboardListeners() {
@@ -620,6 +698,17 @@ function initDashboardListeners() {
       document.getElementById("stat-formulations").value = d.formulations ?? 50;
       document.getElementById("stat-lab").value = d.labTested ?? 100;
       document.getElementById("stat-clinics").value = d.clinics ?? 1200;
+    }
+  });
+
+  getDoc(doc(db, "settings", "marquee")).then((snap) => {
+    if (!marqueeEditorList) return;
+    marqueeEditorList.replaceChildren();
+    const items = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
+    if (items.length === 0) {
+      addMarqueeRow();
+    } else {
+      items.forEach((item) => addMarqueeRow(item.text || "", item.label || ""));
     }
   });
 }
